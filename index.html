@@ -1,0 +1,599 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Indiana Public Library ROI Calculator</title>
+  <style>
+    :root{
+      --bg:#ffffff;
+      --ink:#111827;
+      --muted:#6b7280;
+      --line:#e5e7eb;
+      --card:#ffffff;
+      --accent:#990000; /* IU-ish crimson */
+      --accent2:#f3f4f6;
+      --good:#065f46;
+      --warn:#92400e;
+      --bad:#991b1b;
+      --shadow: 0 8px 30px rgba(0,0,0,.08);
+      --radius: 14px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+    }
+    body{ margin:0; font-family:var(--sans); color:var(--ink); background:linear-gradient(180deg,#fff, #fafafa); }
+    header{
+      border-bottom:1px solid var(--line);
+      background: #fff;
+      position: sticky; top:0; z-index:10;
+    }
+    .wrap{ max-width:1100px; margin:0 auto; padding:18px 16px; }
+    .brand{
+      display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap;
+    }
+    .brand-left{ display:flex; gap:12px; align-items:center; }
+    .mark{
+      width:12px; height:36px; border-radius:999px;
+      background: var(--accent);
+      box-shadow: 0 0 0 6px rgba(153,0,0,.08);
+    }
+    h1{ font-size:18px; margin:0; line-height:1.2; }
+    .sub{ color:var(--muted); font-size:13px; margin-top:4px; }
+    .btns{ display:flex; gap:8px; flex-wrap:wrap; }
+    button, .btn{
+      border:1px solid var(--line);
+      background:#fff;
+      padding:10px 12px;
+      border-radius:10px;
+      cursor:pointer;
+      font-weight:600;
+      font-size:13px;
+    }
+    button:hover{ background:var(--accent2); }
+    .btn-primary{
+      background: var(--accent);
+      color:#fff;
+      border-color: var(--accent);
+    }
+    .btn-primary:hover{ filter:brightness(.95); }
+    main{ padding:18px 0 48px; }
+    .grid{
+      display:grid; gap:14px;
+      grid-template-columns: 1fr;
+    }
+    @media (min-width: 980px){
+      .grid{ grid-template-columns: 420px 1fr; }
+    }
+    .card{
+      background:var(--card);
+      border:1px solid var(--line);
+      border-radius:var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .card h2{
+      margin:0;
+      padding:14px 14px 10px;
+      font-size:14px;
+      border-bottom:1px solid var(--line);
+      background: #fff;
+    }
+    .card .body{ padding:14px; }
+    label{ display:block; font-size:12px; color:var(--muted); margin:10px 0 6px; }
+    input[type="text"], input[type="number"]{
+      width:100%;
+      box-sizing:border-box;
+      padding:10px 10px;
+      border-radius:10px;
+      border:1px solid var(--line);
+      background:#fff;
+      font-size:14px;
+      outline:none;
+    }
+    input:focus{ border-color: rgba(153,0,0,.45); box-shadow: 0 0 0 4px rgba(153,0,0,.08); }
+    .row{ display:grid; grid-template-columns: 1fr 1fr; gap:10px; }
+    .note{
+      margin-top:10px;
+      font-size:12px;
+      color:var(--muted);
+      line-height:1.35;
+    }
+    .kpi{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:10px;
+    }
+    .kpi .tile{
+      border:1px solid var(--line);
+      border-radius:12px;
+      padding:12px;
+      background:linear-gradient(180deg,#fff, #fbfbfb);
+    }
+    .kpi .label{ color:var(--muted); font-size:12px; }
+    .kpi .value{ font-size:18px; font-weight:800; margin-top:6px; }
+    .kpi .value small{ font-weight:700; color:var(--muted); font-size:12px; }
+    .value.good{ color: var(--good); }
+    .value.warn{ color: var(--warn); }
+    .value.bad{ color: var(--bad); }
+    table{
+      width:100%;
+      border-collapse:separate;
+      border-spacing:0;
+      font-size:13px;
+    }
+    thead th{
+      text-align:left;
+      color:var(--muted);
+      font-weight:700;
+      font-size:12px;
+      padding:10px 10px;
+      border-bottom:1px solid var(--line);
+      background:#fff;
+      position: sticky;
+      top: 74px; /* header height-ish */
+      z-index: 5;
+    }
+    tbody td{
+      padding:10px 10px;
+      border-bottom:1px solid var(--line);
+      vertical-align:top;
+    }
+    tbody tr:hover td{ background: #fafafa; }
+    .service{ font-weight:700; }
+    .cat{ color:var(--muted); font-size:12px; margin-top:2px; }
+    .num{
+      text-align:right;
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+    .controls{
+      display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;
+    }
+    .pill{
+      display:inline-flex; align-items:center; gap:6px;
+      padding:6px 10px;
+      border:1px solid var(--line);
+      border-radius:999px;
+      font-size:12px;
+      color:var(--muted);
+      background:#fff;
+    }
+    .pill b{ color:var(--ink); }
+    .footer{
+      margin-top:12px;
+      font-size:12px;
+      color:var(--muted);
+      line-height:1.35;
+    }
+    .mono{ font-family:var(--mono); }
+    .warnbox{
+      border:1px solid rgba(146,64,14,.25);
+      background: rgba(146,64,14,.06);
+      border-radius:12px;
+      padding:10px 12px;
+      font-size:12px;
+      color:#7c3f12;
+      margin-top:12px;
+      line-height:1.35;
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div class="wrap brand">
+    <div class="brand-left">
+      <div class="mark" aria-hidden="true"></div>
+      <div>
+        <h1>Indiana Public Library ROI Calculator</h1>
+        <div class="sub">Estimate return on taxpayer support using a replacement-cost model (counts × unit values).</div>
+      </div>
+    </div>
+    <div class="btns">
+      <button id="btnShare" class="btn-primary" type="button">Copy Share Link</button>
+      <button id="btnCSV" type="button">Export CSV</button>
+      <button id="btnReset" type="button">Reset</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="wrap grid">
+    <!-- LEFT: Inputs + KPIs -->
+    <section class="card" aria-label="Inputs">
+      <h2>Inputs</h2>
+      <div class="body">
+        <label for="libraryName">Library / System name</label>
+        <input id="libraryName" type="text" placeholder="e.g., Monroe County Public Library" />
+
+        <div class="row">
+          <div>
+            <label for="year">Year</label>
+            <input id="year" type="number" min="2000" max="2100" step="1" value="2025" />
+          </div>
+          <div>
+            <label for="taxSupport">Taxpayer support ($)</label>
+            <input id="taxSupport" type="number" min="0" step="1" placeholder="e.g., 12500000" />
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label for="population">Population served (optional)</label>
+            <input id="population" type="number" min="0" step="1" placeholder="e.g., 145000" />
+          </div>
+          <div>
+            <label for="households">Households served (optional)</label>
+            <input id="households" type="number" min="0" step="1" placeholder="e.g., 62000" />
+          </div>
+        </div>
+
+        <div class="warnbox" id="taxWarn" style="display:none;">
+          <b>Missing taxpayer support.</b> ROI can’t be calculated until a taxpayer support amount is entered.
+        </div>
+
+        <div style="height:12px;"></div>
+
+        <div class="kpi" aria-label="Key results">
+          <div class="tile">
+            <div class="label">Total value of services</div>
+            <div class="value" id="kpiTotalValue">$0</div>
+          </div>
+          <div class="tile">
+            <div class="label">Return per $1 (ROI)</div>
+            <div class="value" id="kpiROI">—</div>
+          </div>
+          <div class="tile">
+            <div class="label">Value per resident</div>
+            <div class="value" id="kpiPerResident">—</div>
+          </div>
+          <div class="tile">
+            <div class="label">Value per household</div>
+            <div class="value" id="kpiPerHousehold">—</div>
+          </div>
+        </div>
+
+        <div class="note">
+          <b>How to read ROI:</b> “Return per $1” = (Total value of services) ÷ (Taxpayer support).<br />
+          This is a <b>replacement-cost estimate</b> and typically understates harder-to-monetize impacts.
+        </div>
+
+        <div class="controls">
+          <span class="pill" title="Values can be edited in the table">Unit values: <b>Editable</b></span>
+          <span class="pill" title="Share link stores your inputs in the URL">Share: <b>URL-encoded</b></span>
+          <span class="pill" title="No server required">Hosting: <b>GitHub Pages</b></span>
+        </div>
+
+        <div class="footer">
+          Tip: If you want to lock unit values for official reporting, set <span class="mono">LOCK_UNIT_VALUES=true</span> in the script.
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: Services table -->
+    <section class="card" aria-label="Service counts and unit values">
+      <h2>Service Counts & Unit Values</h2>
+      <div class="body" style="padding:0;">
+        <div style="max-height: 70vh; overflow:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:42%;">Service</th>
+                <th style="width:18%;" class="num">Annual count</th>
+                <th style="width:18%;" class="num">Unit value ($)</th>
+                <th style="width:22%;" class="num">Total value ($)</th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <div style="padding:12px 14px; border-top:1px solid var(--line); display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+          <div class="pill">Grand total: <b id="grandTotal">$0</b></div>
+          <div class="pill">Rows: <b id="rowCount">0</b></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+/**
+ * Indiana Public Library ROI Calculator (static, GitHub Pages-friendly)
+ * - Counts × unit values = service value
+ * - Total value / taxpayer support = Return per $1 (ROI)
+ *
+ * You can edit the defaults below to match a preferred Indiana/ILF standard.
+ */
+
+const LOCK_UNIT_VALUES = false; // set true to prevent editing unit values
+
+const SERVICES = [
+  // Adult circulation (excluding renewals)
+  { id:"adult_books", cat:"Adult circulation (excluding renewals)", name:"Books", unit:7.42, count:0 },
+  { id:"adult_video", cat:"Adult circulation (excluding renewals)", name:"Video media", unit:1.00, count:0 },
+  { id:"adult_audio", cat:"Adult circulation (excluding renewals)", name:"Audio media", unit:3.00, count:0 },
+  { id:"adult_periodicals", cat:"Adult circulation (excluding renewals)", name:"Periodicals", unit:0.50, count:0 },
+  { id:"adult_edownloads", cat:"Adult circulation (excluding renewals)", name:"Electronic downloads", unit:3.00, count:0 },
+
+  // Children’s circulation (excluding renewals)
+  { id:"child_books", cat:"Children’s circulation (excluding renewals)", name:"Books", unit:4.14, count:0 },
+  { id:"child_video", cat:"Children’s circulation (excluding renewals)", name:"Video media", unit:1.00, count:0 },
+  { id:"child_audio", cat:"Children’s circulation (excluding renewals)", name:"Audio media", unit:3.00, count:0 },
+  { id:"child_periodicals", cat:"Children’s circulation (excluding renewals)", name:"Periodicals", unit:0.50, count:0 },
+  { id:"child_edownloads", cat:"Children’s circulation (excluding renewals)", name:"Electronic downloads", unit:3.00, count:0 },
+
+  // Additional resources & services
+  { id:"computer_hours", cat:"Additional resources & services", name:"Hours of patron computer use", unit:0.50, count:0 },
+  { id:"reference_requests", cat:"Additional resources & services", name:"Reference librarian requests", unit:10.00, count:0 },
+  { id:"news_mag_read", cat:"Additional resources & services", name:"Newspapers/magazines read", unit:0.25, count:0 },
+  { id:"meeting_room", cat:"Additional resources & services", name:"Meeting room use (free)", unit:250.00, count:0 },
+  { id:"auditorium", cat:"Additional resources & services", name:"Auditorium use", unit:500.00, count:0 },
+  { id:"ref_materials_used", cat:"Additional resources & services", name:"Reference materials used", unit:0.50, count:0 },
+  { id:"homeschool_materials", cat:"Additional resources & services", name:"Home-schooling materials borrowed", unit:4.14, count:0 },
+
+  // Programs
+  { id:"program_adults", cat:"Programs", name:"Adults in attendance", unit:5.00, count:0 },
+  { id:"program_children", cat:"Programs", name:"Children in attendance", unit:4.00, count:0 },
+];
+
+const els = {
+  rows: document.getElementById("rows"),
+  rowCount: document.getElementById("rowCount"),
+  grandTotal: document.getElementById("grandTotal"),
+  kpiTotalValue: document.getElementById("kpiTotalValue"),
+  kpiROI: document.getElementById("kpiROI"),
+  kpiPerResident: document.getElementById("kpiPerResident"),
+  kpiPerHousehold: document.getElementById("kpiPerHousehold"),
+  libraryName: document.getElementById("libraryName"),
+  year: document.getElementById("year"),
+  taxSupport: document.getElementById("taxSupport"),
+  population: document.getElementById("population"),
+  households: document.getElementById("households"),
+  taxWarn: document.getElementById("taxWarn"),
+  btnShare: document.getElementById("btnShare"),
+  btnCSV: document.getElementById("btnCSV"),
+  btnReset: document.getElementById("btnReset"),
+};
+
+function money(n){
+  if(!isFinite(n)) return "—";
+  return n.toLocaleString(undefined, { style:"currency", currency:"USD", maximumFractionDigits:0 });
+}
+function money2(n){
+  if(!isFinite(n)) return "—";
+  return n.toLocaleString(undefined, { style:"currency", currency:"USD", minimumFractionDigits:2, maximumFractionDigits:2 });
+}
+function num(n){
+  if(!isFinite(n)) return "—";
+  return n.toLocaleString(undefined, { maximumFractionDigits:0 });
+}
+function clamp0(x){ return (isFinite(x) && x > 0) ? x : 0; }
+
+function buildTable(){
+  els.rows.innerHTML = "";
+  SERVICES.forEach((s, i) => {
+    const tr = document.createElement("tr");
+
+    const tdService = document.createElement("td");
+    tdService.innerHTML = `<div class="service">${escapeHtml(s.name)}</div><div class="cat">${escapeHtml(s.cat)}</div>`;
+
+    const tdCount = document.createElement("td");
+    tdCount.className = "num";
+    tdCount.innerHTML = `<input aria-label="Count for ${escapeHtml(s.name)}" data-id="${s.id}" data-field="count" type="number" min="0" step="1" value="${s.count}" />`;
+
+    const tdUnit = document.createElement("td");
+    tdUnit.className = "num";
+    tdUnit.innerHTML = `<input aria-label="Unit value for ${escapeHtml(s.name)}" data-id="${s.id}" data-field="unit" type="number" min="0" step="0.01" value="${s.unit}" ${LOCK_UNIT_VALUES ? "disabled" : ""} />`;
+
+    const tdTotal = document.createElement("td");
+    tdTotal.className = "num";
+    tdTotal.id = `total_${s.id}`;
+    tdTotal.textContent = money2(s.count * s.unit);
+
+    tr.appendChild(tdService);
+    tr.appendChild(tdCount);
+    tr.appendChild(tdUnit);
+    tr.appendChild(tdTotal);
+
+    els.rows.appendChild(tr);
+  });
+
+  els.rowCount.textContent = SERVICES.length.toString();
+
+  // Bind input listeners in table
+  els.rows.querySelectorAll("input").forEach(inp => {
+    inp.addEventListener("input", () => {
+      const id = inp.getAttribute("data-id");
+      const field = inp.getAttribute("data-field");
+      const s = SERVICES.find(x => x.id === id);
+      if(!s) return;
+
+      const v = parseFloat(inp.value);
+      if(field === "count") s.count = clamp0(v);
+      if(field === "unit") s.unit = clamp0(v);
+
+      document.getElementById(`total_${s.id}`).textContent = money2(s.count * s.unit);
+      recalc();
+      persistToUrl(false);
+    });
+  });
+}
+
+function recalc(){
+  const totalValue = SERVICES.reduce((sum, s) => sum + (clamp0(s.count) * clamp0(s.unit)), 0);
+  els.grandTotal.textContent = money(totalValue);
+  els.kpiTotalValue.textContent = money(totalValue);
+
+  const tax = clamp0(parseFloat(els.taxSupport.value));
+  if(tax <= 0){
+    els.taxWarn.style.display = "block";
+    els.kpiROI.textContent = "—";
+    els.kpiROI.className = "value";
+  }else{
+    els.taxWarn.style.display = "none";
+    const roi = totalValue / tax;
+    els.kpiROI.textContent = roi.toFixed(2);
+    const cls = roi >= 4 ? "good" : (roi >= 2 ? "warn" : "bad");
+    els.kpiROI.className = `value ${cls}`;
+  }
+
+  const pop = clamp0(parseFloat(els.population.value));
+  els.kpiPerResident.textContent = pop > 0 ? money2(totalValue / pop) : "—";
+
+  const hh = clamp0(parseFloat(els.households.value));
+  els.kpiPerHousehold.textContent = hh > 0 ? money2(totalValue / hh) : "—";
+}
+
+function escapeHtml(str){
+  return (str ?? "").toString()
+    .replaceAll("&","&amp;")
+    .replaceAll("<","&lt;")
+    .replaceAll(">","&gt;")
+    .replaceAll('"',"&quot;")
+    .replaceAll("'","&#039;");
+}
+
+// URL state (shareable)
+function persistToUrl(push=true){
+  const state = {
+    n: els.libraryName.value || "",
+    y: els.year.value || "",
+    t: els.taxSupport.value || "",
+    p: els.population.value || "",
+    h: els.households.value || "",
+    s: SERVICES.map(x => ({ id:x.id, c:x.count, u:x.unit })),
+  };
+  const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+  const url = new URL(window.location.href);
+  url.searchParams.set("state", encoded);
+
+  if(push){
+    window.history.pushState({}, "", url.toString());
+  }else{
+    window.history.replaceState({}, "", url.toString());
+  }
+}
+
+function loadFromUrl(){
+  const url = new URL(window.location.href);
+  const encoded = url.searchParams.get("state");
+  if(!encoded) return;
+  try{
+    const json = decodeURIComponent(escape(atob(encoded)));
+    const state = JSON.parse(json);
+
+    els.libraryName.value = state.n ?? "";
+    els.year.value = state.y ?? els.year.value;
+    els.taxSupport.value = state.t ?? "";
+    els.population.value = state.p ?? "";
+    els.households.value = state.h ?? "";
+
+    if(Array.isArray(state.s)){
+      state.s.forEach(row => {
+        const s = SERVICES.find(x => x.id === row.id);
+        if(s){
+          s.count = clamp0(parseFloat(row.c));
+          s.unit = clamp0(parseFloat(row.u));
+        }
+      });
+    }
+  }catch(e){
+    console.warn("Bad state in URL:", e);
+  }
+}
+
+function copyShareLink(){
+  persistToUrl(true);
+  navigator.clipboard.writeText(window.location.href).then(() => {
+    els.btnShare.textContent = "Link Copied!";
+    setTimeout(() => els.btnShare.textContent = "Copy Share Link", 1200);
+  }).catch(() => {
+    alert("Could not copy automatically. You can copy the URL from your browser.");
+  });
+}
+
+function exportCSV(){
+  const tax = clamp0(parseFloat(els.taxSupport.value));
+  const totalValue = SERVICES.reduce((sum, s) => sum + (clamp0(s.count) * clamp0(s.unit)), 0);
+  const roi = tax > 0 ? (totalValue / tax) : null;
+
+  const lines = [];
+  lines.push(["Library/System", els.libraryName.value || ""].join(","));
+  lines.push(["Year", els.year.value || ""].join(","));
+  lines.push(["Taxpayer support ($)", els.taxSupport.value || ""].join(","));
+  lines.push(["Population served", els.population.value || ""].join(","));
+  lines.push(["Households served", els.households.value || ""].join(","));
+  lines.push([]);
+  lines.push(["Service category","Service","Annual count","Unit value ($)","Total value ($)"].join(","));
+
+  SERVICES.forEach(s => {
+    const total = clamp0(s.count) * clamp0(s.unit);
+    lines.push([
+      csv(s.cat),
+      csv(s.name),
+      csv(s.count),
+      csv(s.unit.toFixed(2)),
+      csv(total.toFixed(2)),
+    ].join(","));
+  });
+
+  lines.push([]);
+  lines.push(["Total value of services ($)", totalValue.toFixed(2)].join(","));
+  lines.push(["Return per $1 (ROI)", roi === null ? "" : roi.toFixed(2)].join(","));
+
+  const blob = new Blob([lines.join("\n")], { type:"text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  const safeName = (els.libraryName.value || "indiana-library-roi")
+    .toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/(^-|-$)/g,"");
+  const filename = `${safeName || "indiana-library-roi"}-${els.year.value || "year"}.csv`;
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 500);
+}
+
+function csv(v){
+  const s = (v ?? "").toString();
+  if(/[,"\n]/.test(s)) return `"${s.replaceAll('"','""')}"`;
+  return s;
+}
+
+function resetAll(){
+  els.libraryName.value = "";
+  els.taxSupport.value = "";
+  els.population.value = "";
+  els.households.value = "";
+  // keep year as-is
+
+  SERVICES.forEach(s => { s.count = 0; /* keep unit defaults */ });
+  buildTable();
+  recalc();
+
+  const url = new URL(window.location.href);
+  url.searchParams.delete("state");
+  window.history.replaceState({}, "", url.toString());
+}
+
+function bindTopInputs(){
+  [els.libraryName, els.year, els.taxSupport, els.population, els.households].forEach(inp => {
+    inp.addEventListener("input", () => {
+      recalc();
+      persistToUrl(false);
+    });
+  });
+
+  els.btnShare.addEventListener("click", copyShareLink);
+  els.btnCSV.addEventListener("click", exportCSV);
+  els.btnReset.addEventListener("click", resetAll);
+}
+
+// Init
+loadFromUrl();
+buildTable();
+bindTopInputs();
+recalc();
+persistToUrl(false);
+</script>
+</body>
+</html>
